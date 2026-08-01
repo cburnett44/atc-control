@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/Shared/">
+    <Project Path="Shared/ATCControl.Shared.csproj" />
+  </Folder>
+  <Project Path="Aspire/Aspire.csproj" />
+  <Project Path="Blazor/Blazor.csproj" />
+  <Project Path="Server/Server.csproj" />
+</Solution>
