@@ -1,16 +1,41 @@
 ﻿@inherits LayoutComponentBase
-<div class="page">
-    <div class="sidebar">
-        <NavMenu />
-    </div>
+@implements IDisposable
+@inject Blazor.Services.LiveTelemetryClient Feed
 
-    <main>
-        <div class="top-row px-4">
-            <a href="https://learn.microsoft.com/aspnet/core/" target="_blank">About</a>
+<div class="app-shell">
+    <header class="top-nav navbar navbar-expand navbar-dark">
+        <div class="container-fluid px-4">
+            <a class="navbar-brand fw-semibold" href="">ATC Control</a>
+            <span class="navbar-text text-secondary small">Live telemetry dashboard</span>
+            <span class="connection-indicator ms-auto"
+                  title="@ConnectionTooltip"
+                  aria-label="@ConnectionTooltip">
+                <span class="connection-indicator__dot 
+                    @(Feed.State == Microsoft.AspNetCore.SignalR.Client.HubConnectionState.Connected ? "is-connected" : "is-disconnected")">
+                </span>
+            </span>
         </div>
+    </header>
 
-        <article class="content px-4">
-            @Body
-        </article>
+    <main class="app-content">
+        @Body
     </main>
 </div>
+
+@code {
+    protected override void OnInitialized()
+    {
+        Feed.StateChanged += HandleFeedChanged;
+    }
+
+    private string ConnectionTooltip => Feed.State == Microsoft.AspNetCore.SignalR.Client.HubConnectionState.Connected
+        ? "Connected"
+        : "Disconnected";
+
+    private void HandleFeedChanged() => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        Feed.StateChanged -= HandleFeedChanged;
+    }
+}

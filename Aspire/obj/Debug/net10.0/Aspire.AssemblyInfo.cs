@@ -23,7 +23,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("Aspire")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+5b2f78cc7a49d6aaee780e5033c2b4c8930e6b9a")]
 [assembly: System.Reflection.AssemblyProductAttribute("Aspire")]
 [assembly: System.Reflection.AssemblyTitleAttribute("Aspire")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

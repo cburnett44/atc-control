@@ -4,35 +4,39 @@
 
 <PageTitle>Home</PageTitle>
 
-<h1>Live telemetry</h1>
-
-<p>This page listens to a SignalR hub and updates as the server pushes new data.</p>
-
-<p><strong>Connection:</strong> @Feed.State</p>
-
-@if (updates.Count == 0)
-{
-	<p><em>Waiting for the first push from the server...</em></p>
-}
-else
-{
-	<ul class="list-unstyled">
-		@foreach (var update in updates)
+<div class="telemetry-shell">
+	<div class="telemetry-feed">
+		@if (updates.Count == 0)
 		{
-			<li class="mb-3 p-3 border rounded">
-				<div class="d-flex justify-content-between gap-3">
-					<strong>@update.CallSign</strong>
-					<span>@update.LastContact</span>
-				</div>
-				<div>@update.Latitude @update.Longitude</div>
-                <div>@update.OnGround @update.OriginCountry</div>
-				<div class="text-muted">
-					@update.TrackDegrees | Altitude @update.AltitudeFeet ft | Speed @update.GroundSpeedKnots kt | Distance @update.AirportDistance nm
-				</div>
-			</li>
+			<div class="empty-state">
+				Waiting for the first push from the server.
+			</div>
 		}
-	</ul>
-}
+		else
+		{
+			<ul class="telemetry-list">
+				@foreach (var update in updates)
+				{
+					<li class="telemetry-item">
+						<div class="telemetry-item__row">
+							<strong>@update.CallSign</strong>
+							<span>@update.LastContact</span>
+						</div>
+						<div class="telemetry-item__row telemetry-item__meta">
+							<span>@update.Latitude @update.Longitude</span>
+							<span>@update.OnGround @update.OriginCountry</span>
+						</div>
+						<div class="telemetry-item__details">
+							@update.TrackDegrees | Altitude @update.AltitudeFeet ft | Speed @update.GroundSpeedKnots kt | Distance @update.AirportDistance nm
+						</div>
+					</li>
+				}
+			</ul>
+		}
+	</div>
+
+	<aside class="blank-panel" aria-hidden="true"></aside>
+</div>
 
 @code {
 	private IReadOnlyList<ATCControl.Shared.OpenSkyAircraftDto> updates = Array.Empty<ATCControl.Shared.OpenSkyAircraftDto>();

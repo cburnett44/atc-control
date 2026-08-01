@@ -21,6 +21,24 @@ public sealed class LiveTelemetryClient : IAsyncDisposable
             .WithAutomaticReconnect()
             .Build();
 
+        connection.Reconnecting += _ =>
+        {
+            StateChanged?.Invoke();
+            return Task.CompletedTask;
+        };
+
+        connection.Reconnected += _ =>
+        {
+            StateChanged?.Invoke();
+            return Task.CompletedTask;
+        };
+
+        connection.Closed += _ =>
+        {
+            StateChanged?.Invoke();
+            return Task.CompletedTask;
+        };
+
         connection.On<IReadOnlyList<OpenSkyAircraftDto>>("telemetry", newFlights =>
         {
             lock (gate)
@@ -34,6 +52,7 @@ public sealed class LiveTelemetryClient : IAsyncDisposable
     }
 
     public event Action? Changed;
+    public event Action? StateChanged;
 
     public HubConnectionState State => connection.State;
 
@@ -53,6 +72,7 @@ public sealed class LiveTelemetryClient : IAsyncDisposable
         if (connection.State == HubConnectionState.Disconnected)
         {
             await connection.StartAsync();
+            StateChanged?.Invoke();
         }
     }
 
