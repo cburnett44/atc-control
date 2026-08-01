@@ -6,7 +6,7 @@
 }
 
 .telemetry-feed,
-.blank-panel {
+.airport-panel {
     min-width: 0;
     padding: 1.5rem;
 }
@@ -88,12 +88,6 @@
     font-size: 0.92rem;
 }
 
-.blank-panel {
-    background:
-        linear-gradient(135deg, rgba(15, 23, 42, 0.16), rgba(2, 6, 23, 0.04)),
-        rgba(2, 6, 23, 0.16);
-}
-
 @media (max-width: 991.98px) {
     .telemetry-shell {
         grid-template-columns: 1fr;
@@ -103,15 +97,11 @@
         border-right: 0;
         border-bottom: 1px solid rgba(148, 163, 184, 0.14);
     }
-
-    .blank-panel {
-        min-height: 0;
-    }
 }
 
 @media (max-width: 575.98px) {
     .telemetry-feed,
-    .blank-panel {
+    .telemetry-feed {
         padding: 1rem;
     }
 }

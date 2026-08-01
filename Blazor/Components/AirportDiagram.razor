@@ -1,0 +1,167 @@
+@namespace Components.AirportDiagram
+
+<aside class="airport-panel" aria-label="Phoenix Sky Harbor airport diagram">
+	<div class="airport-panel__header">
+		<div>
+			<p class="airport-panel__eyebrow">Airport view</p>
+			<h2>Phoenix Sky Harbor</h2>
+		</div>
+		<div class="airport-panel__count">
+			@projectedAircraft.Count aircraft in view
+		</div>
+	</div>
+
+	<div class="airport-diagram">
+		<svg class="airport-diagram__svg" viewBox="0 0 1000 1000" preserveAspectRatio="none" role="img" aria-label="Phoenix Sky Harbor runway diagram with aircraft positions">
+			<rect width="1000" height="1000" class="airport-diagram__background" />
+			<rect x="56" y="56" width="888" height="888" rx="28" class="airport-diagram__frame" />
+
+			<g class="airport-diagram__grid">
+				<line x1="500" y1="72" x2="500" y2="928" />
+				<line x1="72" y1="500" x2="928" y2="500" />
+			</g>
+
+			@foreach (var runway in runways)
+			{
+				var geometry = GetRunwayGeometry(runway);
+				<g class="airport-diagram__runway">
+					<line x1="@geometry.StartX" y1="@geometry.StartY" x2="@geometry.EndX" y2="@geometry.EndY" class="airport-diagram__runway-shadow" stroke-width="@geometry.WidthPixelsPlusBorder" />
+					<line x1="@geometry.StartX" y1="@geometry.StartY" x2="@geometry.EndX" y2="@geometry.EndY" class="airport-diagram__runway-body" stroke-width="@geometry.WidthPixels" />
+					<line x1="@geometry.StartX" y1="@geometry.StartY" x2="@geometry.EndX" y2="@geometry.EndY" class="airport-diagram__runway-centerline" />
+					<circle cx="@geometry.StartX" cy="@geometry.StartY" r="5" class="airport-diagram__runway-threshold" />
+					<circle cx="@geometry.EndX" cy="@geometry.EndY" r="5" class="airport-diagram__runway-threshold" />
+					<text x="@geometry.LabelX" y="@geometry.LabelY" class="airport-diagram__runway-label">@runway.Name</text>
+				</g>
+			}
+
+			<g class="airport-diagram__airport">
+				<circle cx="@AirportX" cy="@AirportY" r="15" class="airport-diagram__airport-ring" />
+				<circle cx="@AirportX" cy="@AirportY" r="6" class="airport-diagram__airport-dot" />
+				<text x="@AirportX" y="@(AirportY - 24)" class="airport-diagram__airport-label">PHX</text>
+			</g>
+
+			@foreach (var aircraft in projectedAircraft)
+			{
+				<g class="airport-diagram__aircraft @(aircraft.Aircraft.OnGround ? "is-grounded" : "is-airborne")"
+				   transform="@GetAircraftTransform(aircraft)">
+					<path d="M 0 -12 L 8 9 L 0 5 L -8 9 Z" class="airport-diagram__aircraft-icon" />
+					<title>@GetAircraftTitle(aircraft.Aircraft)</title>
+				</g>
+			}
+		</svg>
+	</div>
+
+	<div class="airport-panel__legend">
+		<span><i class="legend-swatch legend-swatch--airport"></i> Airport</span>
+		<span><i class="legend-swatch legend-swatch--aircraft"></i> Aircraft</span>
+		<span><i class="legend-swatch legend-swatch--ground"></i> On ground</span>
+	</div>
+</aside>
+
+@code {
+	[Parameter]
+	public IReadOnlyList<ATCControl.Shared.OpenSkyAircraftDto> Aircraft { get; set; } = Array.Empty<ATCControl.Shared.OpenSkyAircraftDto>();
+
+	private IReadOnlyList<ProjectedAircraft> projectedAircraft => [.. Aircraft.Select(ProjectAircraft).Where(aircraft => aircraft is not null).Select(aircraft => aircraft!)];
+
+	private const double AirportReferenceLatitude = 33.4342778;
+	private const double AirportReferenceLongitude = -112.0115833;
+	private const double DiagramCenterX = 500;
+	private const double DiagramCenterY = 500;
+	private const double DiagramScale = 0.12;
+	private const double EarthRadiusMeters = 6_378_137;
+	private const double DiagramHalfSpanMeters = 4_500;
+
+	private static readonly RunwayDefinition[] runways =
+	[
+		new RunwayDefinition("08/26", "08", "26", 33.44086091666667, -112.02979361666667, 33.44082341666667, -111.99213566666667, 45.72),
+		new RunwayDefinition("07L/25R", "07L", "25R", 33.4310578, -112.02710163333334, 33.43103566666667, -111.99334525, 45.72),
+		new RunwayDefinition("07R/25L", "07R", "25L", 33.4288593, -112.02710238333333, 33.42884316666667, -112.00153921666667, 45.72)
+	];
+
+	private static string GetAircraftTransform(ProjectedAircraft aircraft)
+	{
+		return $"translate({aircraft.X:0.##} {aircraft.Y:0.##}) rotate({aircraft.Heading:0.##})";
+	}
+
+	private static string GetAircraftTitle(ATCControl.Shared.OpenSkyAircraftDto aircraft)
+	{
+		var callSign = string.IsNullOrWhiteSpace(aircraft.CallSign) ? aircraft.Icao24 : aircraft.CallSign;
+		return $"{callSign} {aircraft.AltitudeFeet:0.#} ft {aircraft.GroundSpeedKnots:0.#} kt";
+	}
+
+	private static ProjectedAircraft? ProjectAircraft(ATCControl.Shared.OpenSkyAircraftDto aircraft)
+	{
+		if (!aircraft.Latitude.HasValue || !aircraft.Longitude.HasValue)
+		{
+			return null;
+		}
+
+		var (eastMeters, northMeters) = ProjectToLocalMeters(aircraft.Latitude.Value, aircraft.Longitude.Value);
+		if (Math.Abs(eastMeters) > DiagramHalfSpanMeters || Math.Abs(northMeters) > DiagramHalfSpanMeters)
+		{
+			return null;
+		}
+
+		return new ProjectedAircraft(
+			aircraft,
+			DiagramCenterX + eastMeters * DiagramScale,
+			DiagramCenterY - northMeters * DiagramScale,
+			aircraft.TrackDegrees ?? 0);
+	}
+
+	private static RunwayGeometry GetRunwayGeometry(RunwayDefinition runway)
+	{
+		var start = ProjectToDiagram(runway.StartLatitude, runway.StartLongitude);
+		var end = ProjectToDiagram(runway.EndLatitude, runway.EndLongitude);
+		var deltaX = end.X - start.X;
+		var deltaY = end.Y - start.Y;
+		var length = Math.Sqrt((deltaX * deltaX) + (deltaY * deltaY));
+		var normalX = length == 0 ? 0 : -deltaY / length;
+		var normalY = length == 0 ? 0 : deltaX / length;
+		var midX = (start.X + end.X) / 2;
+		var midY = (start.Y + end.Y) / 2;
+		var labelX = midX + normalX * 34;
+		var labelY = midY + normalY * 34;
+		var widthPixels = runway.WidthMeters * DiagramScale;
+
+		return new RunwayGeometry(
+			start.X,
+			start.Y,
+			end.X,
+			end.Y,
+			labelX,
+			labelY,
+			widthPixels,
+			widthPixels + 6);
+	}
+
+	private static (double X, double Y) ProjectToDiagram(double latitude, double longitude)
+	{
+		var (eastMeters, northMeters) = ProjectToLocalMeters(latitude, longitude);
+		return (DiagramCenterX + eastMeters * DiagramScale, DiagramCenterY - northMeters * DiagramScale);
+	}
+
+	private static (double EastMeters, double NorthMeters) ProjectToLocalMeters(double latitude, double longitude)
+	{
+		var referenceLatitudeRadians = DegreesToRadians(AirportReferenceLatitude);
+		var deltaLatitude = DegreesToRadians(latitude - AirportReferenceLatitude);
+		var deltaLongitude = DegreesToRadians(longitude - AirportReferenceLongitude);
+
+		var northMeters = deltaLatitude * EarthRadiusMeters;
+		var eastMeters = deltaLongitude * EarthRadiusMeters * Math.Cos(referenceLatitudeRadians);
+		return (eastMeters, northMeters);
+	}
+
+	private static double DegreesToRadians(double degrees) => degrees * Math.PI / 180;
+
+	private sealed record ProjectedAircraft(ATCControl.Shared.OpenSkyAircraftDto Aircraft, double X, double Y, double Heading);
+
+	private sealed record RunwayDefinition(string Name, string StartIdentifier, string EndIdentifier, double StartLatitude, double StartLongitude, double EndLatitude, double EndLongitude, double WidthMeters);
+
+	private sealed record RunwayGeometry(double StartX, double StartY, double EndX, double EndY, double LabelX, double LabelY, double WidthPixels, double WidthPixelsPlusBorder);
+
+	private static double AirportX => ProjectToDiagram(AirportReferenceLatitude, AirportReferenceLongitude).X;
+
+	private static double AirportY => ProjectToDiagram(AirportReferenceLatitude, AirportReferenceLongitude).Y;
+}

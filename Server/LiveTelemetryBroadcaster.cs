@@ -17,7 +17,7 @@ public sealed class LiveTelemetryBroadcaster(IHubContext<LiveTelemetryHub> hubCo
             while (await timer.WaitForNextTickAsync(stoppingToken))
             {
                 OpenSkyBoundingBox boundingBox = new(32.0, -113.3, 33.9, -111.7);
-                AirportDto airport = new(33.43, -112.01);
+                AirportDto airport = new(33.4342778, -112.0115833);
                 IReadOnlyList<OpenSkyAircraftDto> updates = await openSkyService.GetAircraftAsync(boundingBox, airport, stoppingToken);
                 await hubContext.Clients.All.SendAsync("telemetry", updates, stoppingToken);
             }

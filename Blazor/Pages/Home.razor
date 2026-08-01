@@ -1,5 +1,6 @@
 ﻿@page "/"
 @implements IDisposable
+@using Components.AirportDiagram
 @inject Blazor.Services.LiveTelemetryClient Feed
 
 <PageTitle>Home</PageTitle>
@@ -35,7 +36,7 @@
 		}
 	</div>
 
-	<aside class="blank-panel" aria-hidden="true"></aside>
+	<AirportDiagram Aircraft="updates" />
 </div>
 
 @code {
